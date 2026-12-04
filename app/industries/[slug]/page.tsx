@@ -26,10 +26,10 @@ export async function generateMetadata({ params }: IndustryPageProps): Promise<M
   }
 
   return {
-    title: `${content.name} Solutions`,
+    title: content.seoTitle ?? `${content.name} Solutions`,
     description: clipDescription(content.hero.description),
     openGraph: {
-      title: `${content.name} Solutions | Kenstera`,
+      title: `${content.seoTitle ?? `${content.name} Solutions`} | Kenstera`,
       description: clipDescription(content.hero.description),
       images: [...OG_IMAGE],
     },

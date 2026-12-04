@@ -6,7 +6,7 @@ import { LIVE_MOCKS } from "./live";
 
 const BODIES: Record<string, string> = {
   "Custom Websites":
-    "Conversion-optimized, high-performance websites, designed and built for your business. This is TheTickSuit, which we redesigned.",
+    "Conversion-optimized, high-performance websites, designed and built for your business.",
   "Missed Call Text Back": "24/7 intake that instantly texts back missed calls, so no lead is ever lost.",
   "Voice Receptionist":
     "A voice receptionist answers your calls when you can't, asks what's going on, and gets the details to you. Pair it with text back for the callers who hang up.",

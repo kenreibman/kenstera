@@ -3,6 +3,7 @@ import { IndustryContent } from "@/lib/industry-content";
 export const healthcareContent: IndustryContent = {
   slug: "healthcare",
   name: "Healthcare",
+  seoTitle: "AI Voice Agents for Healthcare",
   hero: {
     headline: "AI Voice Agents\nfor Healthcare",
     description:

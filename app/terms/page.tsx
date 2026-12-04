@@ -4,7 +4,7 @@ import { BlockSection } from "@/components/exact";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "Terms and conditions governing your use of Kenstera's website and services.",
+    "The terms and conditions that apply when you use Kenstera's website and services. Please read them before booking a call or signing up for a plan.",
 };
 
 export default function TermsPage() {

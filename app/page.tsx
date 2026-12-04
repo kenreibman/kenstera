@@ -12,7 +12,7 @@ import { OG_IMAGE,OG_IMAGE_URL, jsonLdString } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Kenstera — Rapid Growth For Business",
+    absolute: "Websites, Call & Text Automation and Marketing | Kenstera",
   },
   description:
     "Kenstera builds high-converting websites, workflow automations, and marketing systems that drive rapid, predictable growth for your business.",
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     canonical: "https://kenstera.com",
   },
   openGraph: {
-    title: "Kenstera — Rapid Growth For Business",
+    title: "Websites, Call & Text Automation and Marketing | Kenstera",
     description:
       "Kenstera builds high-converting websites, workflow automations, and marketing systems that drive rapid, predictable growth for your business.",
     url: "https://kenstera.com",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Kenstera — Rapid Growth For Business",
+    title: "Websites, Call & Text Automation and Marketing | Kenstera",
     description:
       "Kenstera builds high-converting websites, workflow automations, and marketing systems that drive rapid, predictable growth for your business.",
     images: [OG_IMAGE_URL],

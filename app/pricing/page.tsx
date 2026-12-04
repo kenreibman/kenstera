@@ -10,11 +10,11 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
-  title: "Pricing",
+  title: "Pricing: Plans From $599 a Month",
   description:
     "Plans start at $599 a month: a website, missed-call text back, local SEO, and automatic reviews. Compare Scale, Business, and Partner, then book a call.",
   openGraph: {
-    title: "Pricing | Kenstera",
+    title: "Pricing: Plans From $599 a Month | Kenstera",
     description:
       "Plans start at $599 a month: a website, missed-call text back, local SEO, and automatic reviews. Compare Scale, Business, and Partner, then book a call.",
     images: [...OG_IMAGE],

@@ -240,3 +240,17 @@ function MobileVisual({ item }: { item: FeatureItem }) {
     </div>
   );
 }
+
+/**
+ * A step of a live demo. It always takes up its space and only becomes visible when `show` is
+ * true, so nothing around it moves while the demo plays. `pending` (a typing indicator, say) is
+ * drawn over the reserved space until then.
+ */
+export function Appear({ show, pending, children }: { show: boolean; pending?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <div className={show ? "pop-in" : "invisible"}>{children}</div>
+      {!show && pending && <div className="absolute inset-x-0 top-0">{pending}</div>}
+    </div>
+  );
+}

@@ -19,6 +19,8 @@ export interface FAQ {
 export interface IndustryContent {
   slug: string;
   name: string;
+  /** Search result title, without the " | Kenstera" suffix. */
+  seoTitle?: string;
   hero: {
     headline: string;
     description: string;

@@ -8,14 +8,14 @@ import { ORG_ID, breadcrumbSchema } from "@/lib/schema";
 import { TEAM } from "@/content/team";
 
 const DESCRIPTION =
-  "Meet the Kenstera team: Ken Reibman, founder, and software engineers Francisco Banda and Kousay Jebir.";
+  "Meet the people behind Kenstera: founder Ken Reibman and software engineers Francisco Banda and Kousay Jebir. Email contact@kenstera.com to reach us.";
 
 export const metadata: Metadata = {
-  title: "Team",
+  title: "Our Team: Founder and Software Engineers",
   description: DESCRIPTION,
   alternates: { canonical: "https://kenstera.com/team" },
   openGraph: {
-    title: "Team | Kenstera",
+    title: "Our Team: Founder and Software Engineers | Kenstera",
     description: DESCRIPTION,
     url: "https://kenstera.com/team",
     type: "website",

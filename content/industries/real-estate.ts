@@ -3,6 +3,7 @@ import { IndustryContent } from "@/lib/industry-content";
 export const realEstateContent: IndustryContent = {
   slug: "real-estate",
   name: "Real Estate",
+  seoTitle: "AI Voice Agents for Real Estate",
   hero: {
     headline: "AI Voice Agents\nfor Real Estate",
     description:

@@ -1,9 +1,9 @@
 "use client";
 
 import { Check, Search, Sparkles, Star } from "lucide-react";
-import { useSequence, type FeatureItem } from "@/components/el/motion";
+import { Appear, useSequence, type FeatureItem } from "@/components/el/motion";
 import { StickyContent, fromFeatureItems } from "@/components/exact";
-import { LiveWebsite } from "@/components/home/live";
+import { SiteShot } from "@/components/home/live";
 
 /*
  * The five workstreams behind the TheTickSuit case study, each with a drawn
@@ -94,15 +94,17 @@ function ChatDemo({ run }: { run: boolean }) {
         </div>
       </div>
       <div className="flex min-h-[290px] flex-col gap-2 px-3.5 py-3.5">
-        {step >= 1 && bubble("q", "What size should I order?")}
-        {step >= 2 && bubble("a", "Tell me your height and your usual clothing size and I'll point you to the right fit.")}
-        {step >= 3 && bubble("q", "How does payment work?")}
-        {step >= 4 && bubble("a", "I can walk you through checkout and the payment options.")}
-        {step >= 5 && (
-          <p className="pop-in mt-auto flex items-center gap-2 text-[12px] text-subtle">
-            <Dot /> Answered without an email back and forth
-          </p>
-        )}
+        <Appear show={step >= 1}>{bubble("q", "What size should I order?")}</Appear>
+        <Appear show={step >= 2}>{bubble("a", "Tell me your height and your usual clothing size and I'll point you to the right fit.")}</Appear>
+        <Appear show={step >= 3}>{bubble("q", "How does payment work?")}</Appear>
+        <Appear show={step >= 4}>{bubble("a", "I can walk you through checkout and the payment options.")}</Appear>
+        <div className="mt-auto">
+          <Appear show={step >= 5}>
+            <p className="flex items-center gap-2 text-[12px] text-subtle">
+              <Dot /> Answered without an email back and forth
+            </p>
+          </Appear>
+        </div>
       </div>
       <Note>Illustrative conversation about size, fit and payment.</Note>
     </div>
@@ -181,7 +183,7 @@ function SearchDemo({ run }: { run: boolean }) {
               <p className="text-[14px]">{r.t}</p>
               <p className="text-[12.5px] text-subtle">{r.d}</p>
             </div>
-            {step > i * 2 + 1 && <Dot />}
+            <span className={step > i * 2 + 1 ? "flex" : "invisible flex"}><Dot /></span>
           </li>
         ))}
       </ul>
@@ -196,7 +198,7 @@ const ITEMS: FeatureItem[] = [
     title: "A modern site with a clear story",
     body: "We rebuilt TheTickSuit's site around what the suit does: a clear message up top, large outdoor photography, and a straightforward path from the homepage to the shop. The goal was a site that looks as good as the product feels and doesn't make shoppers hunt for the buy button.",
     palette: "moss",
-    visual: (active) => <LiveWebsite run={active} />,
+    visual: () => <SiteShot />,
   },
   {
     label: "2. A/B testing",

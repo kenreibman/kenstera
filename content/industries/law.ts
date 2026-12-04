@@ -3,6 +3,7 @@ import { IndustryContent } from "@/lib/industry-content";
 export const lawContent: IndustryContent = {
   slug: "law",
   name: "Personal Injury",
+  seoTitle: "Intake Automation for Personal Injury Firms",
   hero: {
     headline: "Stop Losing Cases\nAfter the Lead Comes In",
     description:

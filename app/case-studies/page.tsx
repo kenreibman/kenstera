@@ -8,12 +8,12 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
-  title: "Case Studies",
+  title: "Case Studies: Websites and CMS Migrations",
   description:
-    "Real work for real clients: TheTickSuit's tested redesign with 24/7 chat and reviews, TheDavidImage's custom CMS migration to Payload, and MassimiLaw's WordPress migration with an accessible Next.js front end.",
+    "Real client work: TheTickSuit's tested redesign, TheDavidImage's move to Payload CMS, and MassimiLaw's accessible WordPress and Next.js website.",
   openGraph: {
-    title: "Case Studies | Kenstera",
-    description: "Real work for real clients: TheTickSuit's tested redesign with 24/7 chat and reviews, TheDavidImage's custom CMS migration to Payload, and MassimiLaw's WordPress migration with an accessible Next.js front end.",
+    title: "Case Studies: Websites and CMS Migrations | Kenstera",
+    description: "Real client work: TheTickSuit's tested redesign, TheDavidImage's move to Payload CMS, and MassimiLaw's accessible WordPress and Next.js website.",
     type: "website",
     images: [...OG_IMAGE],
   },

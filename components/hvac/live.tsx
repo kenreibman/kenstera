@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Check, Phone, PhoneMissed, Search, Star } from "lucide-react";
-import { useSequence } from "@/components/el/motion";
+import { Appear, useSequence } from "@/components/el/motion";
 import { HeroMedia, type MediaTab } from "@/components/exact";
 import { PhoneFrame } from "./mocks";
 
@@ -62,13 +62,11 @@ export function LiveThread({ run, className = "" }: { run: boolean; className?: 
   return (
     <PhoneFrame time={time} className={className}>
       <div className="flex flex-col gap-2">
-        {step >= 1 && <Stamp>Missed call · 7:12 PM</Stamp>}
-        {step === 2 && <Typing side="out" />}
-        {step >= 3 && <Bubble side="out">Got your call! We can be out at 8am tomorrow. Want that slot?</Bubble>}
-        {step === 4 && <Typing side="in" />}
-        {step >= 5 && <Bubble side="in">Yes please! Our AC just died.</Bubble>}
-        {step >= 6 && <Bubble side="out">You&apos;re booked for 8am. See you then.</Bubble>}
-        {step >= 7 && <Stamp>Appointment booked</Stamp>}
+        <Appear show={step >= 1}><Stamp>Missed call · 7:12 PM</Stamp></Appear>
+        <Appear show={step >= 3} pending={step === 2 && <Typing side="out" />}><Bubble side="out">Got your call! We can be out at 8am tomorrow. Want that slot?</Bubble></Appear>
+        <Appear show={step >= 5} pending={step === 4 && <Typing side="in" />}><Bubble side="in">Yes please! Our AC just died.</Bubble></Appear>
+        <Appear show={step >= 6}><Bubble side="out">You&apos;re booked for 8am. See you then.</Bubble></Appear>
+        <Appear show={step >= 7}><Stamp>Appointment booked</Stamp></Appear>
       </div>
     </PhoneFrame>
   );
@@ -183,18 +181,18 @@ export function LiveVoiceCall({
         </span>
       </div>
       <div className="flex min-h-[250px] flex-col gap-2 px-4 py-4">
-        {step >= 1 && line("ai", "Thanks for calling. How can I help?")}
-        {step >= 2 && line("caller", script.caller1)}
-        {step >= 3 && line("ai", script.ai2)}
-        {step >= 4 && line("caller", script.caller2)}
-        {step >= 5 && (
-          <p className="pop-in mt-1 flex items-center gap-2 text-[12px] text-subtle">
+        <Appear show={step >= 1}>{line("ai", "Thanks for calling. How can I help?")}</Appear>
+        <Appear show={step >= 2}>{line("caller", script.caller1)}</Appear>
+        <Appear show={step >= 3}>{line("ai", script.ai2)}</Appear>
+        <Appear show={step >= 4}>{line("caller", script.caller2)}</Appear>
+        <Appear show={step >= 5}>
+          <p className="mt-1 flex items-center gap-2 text-[12px] text-subtle">
             <span className="flex h-4 w-4 items-center justify-center rounded-full bg-black text-white">
               <Check className="h-2.5 w-2.5" />
             </span>
             {script.done}
           </p>
-        )}
+        </Appear>
       </div>
       <p className="border-t border-hairline px-4 py-2 text-[11px] text-subtle">Illustration, not a real call.</p>
     </div>
@@ -209,12 +207,12 @@ export function LiveReview({ run, className = "" }: { run: boolean; className?: 
     <div className={`flex w-full max-w-[340px] flex-col gap-3 ${className}`}>
       <PhoneFrame time="9:40" screenHeight={340}>
         <div className="flex flex-col gap-2">
-          {step >= 1 && <Stamp>Job complete</Stamp>}
-          {step >= 2 && (
+          <Appear show={step >= 1}><Stamp>Job complete</Stamp></Appear>
+          <Appear show={step >= 2}>
             <Bubble side="out">
               Thanks for having us out today! If we took good care of you, would you leave us a quick Google review?
             </Bubble>
-          )}
+          </Appear>
         </div>
       </PhoneFrame>
       <div

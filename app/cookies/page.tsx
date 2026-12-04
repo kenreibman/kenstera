@@ -4,7 +4,7 @@ import { BlockSection } from "@/components/exact";
 export const metadata: Metadata = {
   title: "Cookie Policy",
   description:
-    "Learn how Kenstera uses cookies and similar tracking technologies on our website.",
+    "Learn how Kenstera uses cookies and similar tracking technologies on kenstera.com, why we use them, and the choices you have about them.",
 };
 
 export default function CookiePolicyPage() {

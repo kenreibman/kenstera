@@ -4,7 +4,7 @@ import { BlockSection } from "@/components/exact";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Learn how Kenstera collects, uses, and protects your personal information.",
+    "How Kenstera collects, uses, and protects your personal information when you visit kenstera.com, book a call, or contact us about our services.",
 };
 
 export default function PrivacyPage() {

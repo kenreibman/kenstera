@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { ChevronRight } from "lucide-react";
 import { BlockSection, TITLE_CLASS, TitleBlock } from "@/components/exact";
 import { Button } from "@/components/el/ui";
@@ -30,6 +30,15 @@ const CHOICES = {
   },
 } as const;
 
+const MISSING: Record<Field, string> = {
+  business: "Enter your trade.",
+  need: "Tell us what's going on.",
+  company: "Enter your business name.",
+  town: "Enter your town.",
+  name: "Enter your name.",
+  contact: "Enter your phone number.",
+};
+
 const STEPS: Step[] = ["business", "need", "company", "contact"];
 
 const choiceClass =
@@ -37,17 +46,35 @@ const choiceClass =
 
 const primaryClass = "h-13 w-full rounded-xl bg-black text-[16px] text-white transition-opacity hover:opacity-90";
 
-function TextField({ label, ...props }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+function TextField({
+  label,
+  error,
+  ...props
+}: { label: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-[14px] text-black">{label}</span>
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[14px] text-black">
+        {label}
+        <span aria-hidden="true" className="text-[#b42318]">
+          {" *"}
+        </span>
+      </label>
       <input
+        id={id}
         required
         maxLength={120}
         {...props}
-        className="h-13 w-full rounded-xl bg-surface px-4 text-[16px] text-black outline-none focus-visible:ring-2 focus-visible:ring-black/60"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="h-13 w-full rounded-xl bg-surface px-4 text-[16px] text-black outline-none focus-visible:ring-2 focus-visible:ring-black/60 aria-invalid:ring-2 aria-invalid:ring-[#b42318]"
       />
-    </label>
+      {error && (
+        <p id={`${id}-error`} role="alert" className="mt-1.5 text-[14px] text-[#b42318]">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -62,7 +89,7 @@ function Steps({ business }: { business?: string }) {
   const [other, setOther] = useState(false);
   const [byEmail, setByEmail] = useState(false);
   const [picked, setPicked] = useState("");
-  const [hint, setHint] = useState("");
+  const [errors, setErrors] = useState<Answers>({});
   const [status, setStatus] = useState<"asking" | "sending" | "sent" | "failed">("asking");
   const root = useRef<HTMLDivElement>(null);
   const trap = useRef<HTMLInputElement>(null);
@@ -118,7 +145,7 @@ function Steps({ business }: { business?: string }) {
     setAnswers(all);
     setOther(false);
     setPicked("");
-    setHint("");
+    setErrors({});
     setIndex(index + 1);
     if (index + 1 === steps.length) void send(all);
   }
@@ -132,22 +159,37 @@ function Steps({ business }: { business?: string }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
     const values: Answers = {};
-    for (const [key, value] of data) values[key as Field] = String(value).trim();
-    if (Object.values(values).some((v) => !v)) return;
-    if (step === "contact" && !isReachable(values.contact ?? "")) {
-      setHint(byEmail ? "That email doesn't look complete." : "Enter all 10 digits of your number.");
-      track("lead_form_error", { step });
+    const wrong: Answers = {};
+    for (const [key, value] of new FormData(form)) {
+      const field = key as Field;
+      const text = String(value).trim();
+      values[field] = text;
+      if (!text) wrong[field] = field === "contact" && byEmail ? "Enter your email." : MISSING[field];
+      else if (field === "contact" && !isReachable(text))
+        wrong[field] = byEmail ? "That email doesn't look complete." : "Enter all 10 digits of your number.";
+    }
+    setErrors(wrong);
+    const first = Object.keys(wrong)[0];
+    if (first) {
+      form.querySelector<HTMLInputElement>(`input[name="${first}"]`)?.focus();
+      track("lead_form_error", { step: step ?? "end", field: first });
       return;
     }
     advance(values, "typed");
   }
 
+  /** Clears a field's message as soon as the visitor starts fixing it. */
+  function clearError(event: FormEvent<HTMLFormElement>) {
+    const { name } = event.target as HTMLInputElement;
+    if (errors[name as Field]) setErrors({ ...errors, [name]: undefined });
+  }
+
   function back() {
     track("lead_form_back", { step: step ?? "end" });
     setOther(false);
-    setHint("");
+    setErrors({});
     setIndex(index - 1);
   }
 
@@ -214,12 +256,13 @@ function Steps({ business }: { business?: string }) {
               </button>
             </div>
           ) : (
-            <form onSubmit={submit} noValidate className="mt-5 space-y-4">
-              {choice && <TextField name={step} label={choice.otherLabel} autoFocus enterKeyHint="next" />}
+            <form onSubmit={submit} onChange={clearError} noValidate className="mt-5 space-y-4">
+              {choice && <TextField name={step} error={errors[step as Field]} label={choice.otherLabel} autoFocus enterKeyHint="next" />}
               {step === "company" && (
                 <>
                   <TextField
                     name="company"
+                    error={errors.company}
                     label="Business name"
                     defaultValue={answers.company}
                     autoComplete="organization"
@@ -227,6 +270,7 @@ function Steps({ business }: { business?: string }) {
                   />
                   <TextField
                     name="town"
+                    error={errors.town}
                     label="Town"
                     defaultValue={answers.town}
                     autoComplete="address-level2"
@@ -238,6 +282,7 @@ function Steps({ business }: { business?: string }) {
                 <>
                   <TextField
                     name="name"
+                    error={errors.name}
                     label="Your name"
                     defaultValue={answers.name}
                     autoComplete="name"
@@ -247,6 +292,7 @@ function Steps({ business }: { business?: string }) {
                   <TextField
                     key={byEmail ? "email" : "tel"}
                     name="contact"
+                    error={errors.contact}
                     label={byEmail ? "Email" : "Phone number"}
                     type={byEmail ? "email" : "tel"}
                     inputMode={byEmail ? "email" : "tel"}
@@ -255,9 +301,6 @@ function Steps({ business }: { business?: string }) {
                   />
                 </>
               )}
-              <p role="status" className="text-[14px] text-[#b42318] empty:hidden">
-                {hint}
-              </p>
               <button type="submit" className={primaryClass}>
                 {step === "contact" ? "Send" : "Continue"}
               </button>
@@ -266,7 +309,7 @@ function Steps({ business }: { business?: string }) {
                   type="button"
                   onClick={() => {
                     setByEmail(!byEmail);
-                    setHint("");
+                    setErrors({});
                   }}
                   className="w-full text-[14px] text-subtle underline underline-offset-4 hover:text-black"
                 >

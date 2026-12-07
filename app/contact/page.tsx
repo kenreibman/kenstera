@@ -5,6 +5,7 @@ import { useEffect } from "react"
 import Link from "next/link"
 import { Zap, HeadphonesIcon, Mail } from 'lucide-react'
 import { BlockSection, SimpleHeader } from "@/components/exact"
+import { getSource, track } from "@/lib/track"
 
 function InfoCard({ icon: Icon, children }: { icon: typeof Zap; children: React.ReactNode }) {
   return (
@@ -20,8 +21,14 @@ function InfoCard({ icon: Icon, children }: { icon: typeof Zap; children: React.
 
 export default function ContactPage() {
   useEffect(() => {
+    track("contact_view", { source: getSource() });
     (async function () {
       const cal = await getCalApi({ namespace: "contact" });
+      cal("on", { action: "linkReady", callback: () => track("booking_calendar_loaded") });
+      cal("on", {
+        action: "bookingSuccessful",
+        callback: () => track("booking_made", { source: getSource() }),
+      });
       cal("on", {
         action: "__iframeReady",
         callback: () => {

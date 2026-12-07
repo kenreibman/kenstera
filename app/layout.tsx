@@ -7,6 +7,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { OG_IMAGE, OG_IMAGE_URL } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { Tracking } from "@/components/analytics/Tracking";
 import { organizationSchema, websiteSchema } from "@/lib/schema";
 
 const inter = Inter({
@@ -71,6 +72,7 @@ export default function RootLayout({
         </LayoutWrapper>
         <Analytics />
         <SpeedInsights/>
+        <Tracking />
         <Script
           id="meta-pixel"
           strategy="afterInteractive"

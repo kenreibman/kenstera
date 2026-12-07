@@ -4,9 +4,9 @@ import {
   HomeServices,
   HomeWork,
   HomeFaq,
-  HomeCta,
   HOME_FAQS,
 } from "@/components/home";
+import { LeadForm } from "@/components/lead/LeadForm";
 import { CONTACT_EMAIL, ORG_ID, SOCIAL_LINKS } from "@/lib/schema";
 import { OG_IMAGE,OG_IMAGE_URL, jsonLdString } from "@/lib/seo";
 
@@ -94,7 +94,7 @@ export default function Home() {
         <HomeServices />
         <HomeWork />
         <HomeFaq />
-        <HomeCta />
+        <LeadForm />
       </main>
     </>
   );

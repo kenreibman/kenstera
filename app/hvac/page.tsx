@@ -10,6 +10,7 @@ import { SubNav } from "@/components/hvac/SubNav";
 import { HVAC_BOOK_HREF, HVAC_BOOK_LABEL } from "@/components/hvac/links";
 import { OG_IMAGE, jsonLdString } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { LeadForm } from "@/components/lead/LeadForm";
 import { breadcrumbSchema, serviceSchema } from "@/lib/schema";
 
 const TITLE = "Missed-Call Text Back and Reviews for HVAC Shops";
@@ -271,6 +272,8 @@ export default function HvacPage() {
         <BlockSection id="faq">
           <ElFaq items={FAQS.map((f) => ({ q: f.question, a: <p>{f.answer}</p> }))} />
         </BlockSection>
+
+        <LeadForm business="HVAC" />
 
         {/* Closing band */}
         <CtaBand id="book" title="Ready to stop losing the 7pm call? Fifteen minutes, and we'll tell you honestly if we can help.">

@@ -71,6 +71,12 @@ export default function PrivacyPage() {
               <li>
                 <strong>Cal.com</strong>: for scheduling consultations and meetings. When you book through Cal.com, your scheduling information is processed according to Cal.com&apos;s privacy policy.
               </li>
+              <li>
+                <strong>Google Analytics</strong>: for understanding how visitors use our site, such as which pages and buttons are used. Google&apos;s privacy policy governs their handling of this data.
+              </li>
+              <li>
+                <strong>Resend</strong>: for delivering the answers you submit through our forms to us by email.
+              </li>
             </ul>
           </section>
 

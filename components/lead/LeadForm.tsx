@@ -1,61 +1,73 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
+import { ChevronRight } from "lucide-react";
 import { BlockSection, TITLE_CLASS, TitleBlock } from "@/components/exact";
 import { Button } from "@/components/el/ui";
 import { isReachable } from "@/lib/lead";
 import { getSource, track } from "@/lib/track";
 
-type Key = "business" | "need" | "town" | "name" | "contact";
+type Step = "business" | "need" | "company" | "contact";
+type Field = "business" | "need" | "company" | "town" | "name" | "contact";
+type Answers = Partial<Record<Field, string>>;
 
-interface Question {
-  key: Key;
-  ask: (answers: Partial<Record<Key, string>>) => string;
-  placeholder: string;
-  options?: string[];
-  autoComplete?: string;
+// Easy taps first, anything personal last.
+const CHOICES = {
+  business: {
+    title: "What kind of work do you do?",
+    options: ["Plumbing", "Heating & cooling", "Electrical", "Roofing", "Landscaping", "Cleaning"],
+    otherLabel: "Your trade",
+  },
+  need: {
+    title: "What's costing you jobs right now?",
+    options: [
+      "Not enough people are calling",
+      "We miss calls while we're working",
+      "Competitors have more Google reviews",
+      "Our website looks outdated",
+    ],
+    otherLabel: "What's going on?",
+  },
+} as const;
+
+const STEPS: Step[] = ["business", "need", "company", "contact"];
+
+const choiceClass =
+  "flex min-h-13 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-[16px] leading-[1.3] text-black shadow-[0_0_0_1px_rgba(0,0,0,0.14)] transition-colors hover:bg-surface aria-pressed:bg-surface aria-pressed:shadow-[0_0_0_2px_#000]";
+
+const primaryClass = "h-13 w-full rounded-xl bg-black text-[16px] text-white transition-opacity hover:opacity-90";
+
+function TextField({ label, ...props }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[14px] text-black">{label}</span>
+      <input
+        required
+        maxLength={120}
+        {...props}
+        className="h-13 w-full rounded-xl bg-surface px-4 text-[16px] text-black outline-none focus-visible:ring-2 focus-visible:ring-black/60"
+      />
+    </label>
+  );
 }
 
-const QUESTIONS: Question[] = [
-  {
-    key: "business",
-    ask: () => "What kind of business do you run?",
-    placeholder: "Something else? Type it here",
-    options: ["Plumbing", "HVAC", "Electrical", "Roofing", "Landscaping", "Cleaning"],
-  },
-  {
-    key: "need",
-    ask: () => "What would help you most right now?",
-    placeholder: "Or tell us in your own words",
-    options: ["More Google reviews", "Stop losing missed calls", "A better website", "Not sure yet"],
-  },
-  { key: "town", ask: () => "What town are you in?", placeholder: "Your town", autoComplete: "address-level2" },
-  { key: "name", ask: () => "What's your name?", placeholder: "Your name", autoComplete: "name" },
-  {
-    key: "contact",
-    ask: (a) => `Thanks, ${a.name?.split(" ")[0]}. What's the best phone number or email?`,
-    placeholder: "Phone or email",
-  },
-];
-
 /**
- * A lead form that shows one question at a time with a step count. The card has a fixed height, so
- * the page never moves between steps. `business` skips the first question on pages written for one
- * trade.
+ * A lead form that asks one thing per step. The card has a fixed height, so the page never moves
+ * between steps. `business` skips the first step on pages written for one trade.
  */
 function Steps({ business }: { business?: string }) {
-  const questions = business ? QUESTIONS.slice(1) : QUESTIONS;
-  const [answers, setAnswers] = useState<Partial<Record<Key, string>>>(business ? { business } : {});
+  const steps = business ? STEPS.slice(1) : STEPS;
+  const [answers, setAnswers] = useState<Answers>(business ? { business } : {});
   const [index, setIndex] = useState(0);
-  const [draft, setDraft] = useState("");
+  const [other, setOther] = useState(false);
+  const [byEmail, setByEmail] = useState(false);
+  const [picked, setPicked] = useState("");
   const [hint, setHint] = useState("");
   const [status, setStatus] = useState<"asking" | "sending" | "sent" | "failed">("asking");
   const root = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
   const trap = useRef<HTMLInputElement>(null);
-  const started = useRef(false);
 
-  const question = questions[index];
+  const step = steps[index];
 
   // Counted once, when the form is actually on screen: the top of the drop-off funnel.
   useEffect(() => {
@@ -73,13 +85,7 @@ function Steps({ business }: { business?: string }) {
     return () => seen.disconnect();
   }, []);
 
-  useEffect(() => {
-    // Only take focus once the visitor has started, so loading the page never jumps to the form.
-    // Steps with buttons are left alone, so a phone keyboard doesn't cover them.
-    if (started.current && !questions[index]?.options) input.current?.focus({ preventScroll: true });
-  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function send(all: Partial<Record<Key, string>>) {
+  async function send(all: Answers) {
     setStatus("sending");
     try {
       const res = await fetch("/api/lead", {
@@ -105,39 +111,44 @@ function Steps({ business }: { business?: string }) {
     }
   }
 
-  function answer(value: string) {
-    const text = value.trim();
-    if (!text || !question) return;
-    if (question.key === "contact" && !isReachable(text)) {
-      setHint("That doesn't look like a phone number or email.");
-      track("lead_form_error", { step: question.key });
-      return;
-    }
-    // One event per question answered. Only tapped options are reported, never typed text.
-    const choice = question.options ? (question.options.includes(text) ? text : "typed") : "answered";
-    track(`lead_step_${question.key}`, { number: index + 1, choice, page: window.location.pathname });
-    started.current = true;
-    const all = { ...answers, [question.key]: text };
+  /** Records the step and moves on. Only tapped options are reported, never typed text. */
+  function advance(values: Answers, choice: string) {
+    const all = { ...answers, ...values };
+    track(`lead_step_${step}`, { number: index + 1, choice, page: window.location.pathname });
     setAnswers(all);
-    const next = questions[index + 1];
-    setDraft(next && !next.options ? (all[next.key] ?? "") : "");
+    setOther(false);
+    setPicked("");
     setHint("");
     setIndex(index + 1);
-    if (!next) void send(all);
+    if (index + 1 === steps.length) void send(all);
+  }
+
+  function pick(key: "business" | "need", option: string) {
+    if (picked) return;
+    setPicked(option);
+    // A beat to show what was tapped before the next step replaces it.
+    window.setTimeout(() => advance({ [key]: option }, option), 180);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const values: Answers = {};
+    for (const [key, value] of data) values[key as Field] = String(value).trim();
+    if (Object.values(values).some((v) => !v)) return;
+    if (step === "contact" && !isReachable(values.contact ?? "")) {
+      setHint(byEmail ? "That email doesn't look complete." : "Enter all 10 digits of your number.");
+      track("lead_form_error", { step });
+      return;
+    }
+    advance(values, "typed");
   }
 
   function back() {
-    if (index === 0) return;
-    const previous = questions[index - 1];
-    track("lead_form_back", { step: question?.key ?? "end" });
-    setDraft(previous.options ? "" : (answers[previous.key] ?? ""));
+    track("lead_form_back", { step: step ?? "end" });
+    setOther(false);
     setHint("");
     setIndex(index - 1);
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    answer(draft);
   }
 
   const mailto = `mailto:contact@kenstera.com?subject=${encodeURIComponent("Quote request")}&body=${encodeURIComponent(
@@ -146,80 +157,124 @@ function Steps({ business }: { business?: string }) {
       .join("\n"),
   )}`;
 
-  const step = Math.min(index + 1, questions.length);
-  const last = index === questions.length - 1;
+  const number = Math.min(index + 1, steps.length);
+  const choice = step === "business" || step === "need" ? CHOICES[step] : null;
+  const title = choice ? choice.title : step === "company" ? "What's your business called?" : "Where can we reach you?";
 
   return (
     <div
       ref={root}
-      className="ring-hairline mx-auto flex h-[500px] w-full max-w-[560px] flex-col rounded-2xl bg-white p-5 text-left sm:p-8"
+      className="ring-hairline mx-auto flex h-[580px] w-full max-w-[480px] flex-col rounded-2xl bg-white p-5 text-left sm:p-8"
     >
-      <div className="flex items-center justify-between text-[13px] text-subtle">
+      <div className="flex h-5 items-center justify-between text-[13px] text-subtle">
         <span>
-          Step {step} of {questions.length}
+          Step {number} of {steps.length}
         </span>
-        {question && index > 0 && (
+        {step && index > 0 && (
           <button type="button" onClick={back} className="underline underline-offset-4 hover:text-black">
             Back
           </button>
         )}
       </div>
       <div className="mt-3 flex gap-1.5" aria-hidden="true">
-        {questions.map((q, i) => (
-          <span key={q.key} className={`h-1 flex-1 rounded-full ${i < step ? "bg-black" : "bg-black/10"}`} />
+        {steps.map((s, i) => (
+          <span key={s} className={`h-1 flex-1 rounded-full ${i < number ? "bg-black" : "bg-black/10"}`} />
         ))}
       </div>
 
-      {question ? (
-        <div key={question.key} className="pop-in mt-7 flex flex-1 flex-col">
-          <label htmlFor="lead-answer" className="text-[22px] leading-[1.3] tracking-[-0.2px] text-black">
-            {question.ask(answers)}
-          </label>
+      {step ? (
+        <div key={step} className="pop-in mt-6 flex flex-1 flex-col">
+          <h3 className="text-[22px] leading-[1.3] tracking-[-0.2px] text-black">{title}</h3>
+          {step === "contact" && (
+            <p className="mt-2 text-[15px] leading-[1.5] text-subtle">
+              {`We’ll look up ${answers.company} and tell you what we’d fix first.`}
+            </p>
+          )}
 
-          {question.options && (
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
-              {question.options.map((option) => (
+          {choice && !other ? (
+            <div className="mt-5 space-y-2">
+              {choice.options.map((option) => (
                 <button
                   key={option}
                   type="button"
-                  onClick={() => answer(option)}
-                  aria-pressed={answers[question.key] === option}
-                  className="min-h-13 rounded-xl px-3 py-2 text-[15px] leading-[1.3] text-black shadow-[0_0_0_1px_rgba(0,0,0,0.14)] transition-colors hover:bg-surface aria-pressed:bg-surface aria-pressed:shadow-[0_0_0_1.5px_#000]"
+                  onClick={() => pick(step as "business" | "need", option)}
+                  aria-pressed={(picked || answers[step as Field]) === option}
+                  className={choiceClass}
                 >
                   {option}
+                  <ChevronRight className="h-4 w-4 flex-none text-black/40" />
                 </button>
               ))}
-            </div>
-          )}
-
-          <form onSubmit={submit} className={question.options ? "mt-auto flex gap-2" : "mt-6 flex flex-col gap-3"}>
-            <input
-              id="lead-answer"
-              ref={input}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder={question.placeholder}
-              autoComplete={question.autoComplete ?? "off"}
-              maxLength={120}
-              // flex-1 only in the side-by-side layout: stacked, it would collapse the box's height.
-              className={`h-12 w-full min-w-0 rounded-xl bg-surface px-4 text-[16px] text-black outline-none focus-visible:ring-2 focus-visible:ring-black/60 ${question.options ? "flex-1" : "flex-none"}`}
-            />
-            {/* Honeypot, hidden from people. */}
-            <input ref={trap} name="company_url" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-            {/* On button steps, Next only appears once something is typed. */}
-            {(!question.options || draft.trim()) && (
               <button
-                type="submit"
-                className="h-12 flex-none rounded-xl bg-black px-6 text-[15px] text-white disabled:opacity-30"
-                disabled={!draft.trim()}
+                type="button"
+                onClick={() => setOther(true)}
+                className="w-full py-2 text-[14px] text-subtle underline underline-offset-4 hover:text-black"
               >
-                {last ? "Send" : "Next"}
+                Something else
               </button>
-            )}
-          </form>
-          <p role="status" className="mt-2 min-h-5 text-[13px] text-subtle">
-            {hint}
-          </p>
+            </div>
+          ) : (
+            <form onSubmit={submit} noValidate className="mt-5 space-y-4">
+              {choice && <TextField name={step} label={choice.otherLabel} autoFocus enterKeyHint="next" />}
+              {step === "company" && (
+                <>
+                  <TextField
+                    name="company"
+                    label="Business name"
+                    defaultValue={answers.company}
+                    autoComplete="organization"
+                    enterKeyHint="next"
+                  />
+                  <TextField
+                    name="town"
+                    label="Town"
+                    defaultValue={answers.town}
+                    autoComplete="address-level2"
+                    enterKeyHint="next"
+                  />
+                </>
+              )}
+              {step === "contact" && (
+                <>
+                  <TextField
+                    name="name"
+                    label="Your name"
+                    defaultValue={answers.name}
+                    autoComplete="name"
+                    enterKeyHint="next"
+                  />
+                  {/* type and inputMode pick the phone keyboard: a number pad, or the email layout. */}
+                  <TextField
+                    key={byEmail ? "email" : "tel"}
+                    name="contact"
+                    label={byEmail ? "Email" : "Phone number"}
+                    type={byEmail ? "email" : "tel"}
+                    inputMode={byEmail ? "email" : "tel"}
+                    autoComplete={byEmail ? "email" : "tel"}
+                    enterKeyHint="send"
+                  />
+                </>
+              )}
+              <p role="status" className="text-[14px] text-[#b42318] empty:hidden">
+                {hint}
+              </p>
+              <button type="submit" className={primaryClass}>
+                {step === "contact" ? "Send" : "Continue"}
+              </button>
+              {step === "contact" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setByEmail(!byEmail);
+                    setHint("");
+                  }}
+                  className="w-full text-[14px] text-subtle underline underline-offset-4 hover:text-black"
+                >
+                  {byEmail ? "Use my phone number instead" : "Use email instead"}
+                </button>
+              )}
+            </form>
+          )}
         </div>
       ) : (
         <div role="status" className="pop-in flex flex-1 flex-col items-center justify-center gap-5 text-center">
@@ -245,6 +300,8 @@ function Steps({ business }: { business?: string }) {
           )}
         </div>
       )}
+      {/* Honeypot, hidden from people. */}
+      <input ref={trap} name="company_url" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
     </div>
   );
 }
@@ -252,9 +309,9 @@ function Steps({ business }: { business?: string }) {
 /** The form as a page section with its heading. */
 export function LeadForm({ business, id = "start" }: { business?: string; id?: string }) {
   return (
-    <BlockSection id={id} className="px-6 pb-20 pt-20 lg:px-8 lg:pb-[120px] lg:pt-[120px]">
+    <BlockSection id={id} className="px-4 pb-20 pt-20 lg:px-8 lg:pb-[120px] lg:pt-[120px]">
       <TitleBlock eyebrow="Get started">
-        <h2 className={TITLE_CLASS}>Tell us about your business</h2>
+        <h2 className={TITLE_CLASS}>Find out what&rsquo;s costing you jobs</h2>
       </TitleBlock>
       <div className="mt-10">
         <Steps business={business} />

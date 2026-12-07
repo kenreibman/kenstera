@@ -8,6 +8,7 @@ import { isReachable } from '@/lib/lead'
 const leadSchema = z.object({
   business: z.string().trim().min(1).max(120),
   need: z.string().trim().min(1).max(200),
+  company: z.string().trim().min(1).max(120),
   town: z.string().trim().min(1).max(120),
   name: z.string().trim().min(1).max(120),
   contact: z.string().trim().max(200).refine(isReachable, 'Enter a phone number or email'),
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Please check your answers' }, { status: 400 })
     }
 
-    const { business, need, town, name, contact, page, source, company_url } = parsed.data
+    const { business, need, company, town, name, contact, page, source, company_url } = parsed.data
     if (company_url) return NextResponse.json({ success: true })
 
     // If the limiter itself is down, still deliver: losing a lead costs more than a few spam emails.
@@ -42,13 +43,14 @@ export async function POST(request: NextRequest) {
       from: `${process.env.FROM_NAME || 'Kenstera'} <${process.env.FROM_EMAIL || 'notifications@kenstera.com'}>`,
       to: 'contact@kenstera.com',
       ...(contact.includes('@') ? { replyTo: contact } : {}),
-      subject: `New lead: ${name} (${business}, ${town})`.replace(/[\r\n]+/g, ' '),
+      subject: `New lead: ${name} (${company}, ${town})`.replace(/[\r\n]+/g, ' '),
       text: [
         `Name: ${name}`,
         `Reach them at: ${contact}`,
-        `Business: ${business}`,
+        `Business: ${company}`,
+        `Trade: ${business}`,
         `Town: ${town}`,
-        `Wants: ${need}`,
+        `Problem: ${need}`,
         `Sent from: ${page || 'unknown'}`,
         `Came from: ${source || 'unknown'}`,
       ].join('\n'),
